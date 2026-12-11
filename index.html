@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MOBIL ADVANCED // ASPHALT HUD</title>
+<style>
+  :root {
+    --bg-dark: #07090f;
+    --panel-bg: rgba(16, 22, 36, 0.88);
+    --cyan: #00f0ff;
+    --pink: #ff0055;
+    --amber: #ffaa00;
+    --green: #00e676;
+    --border-glow: rgba(0, 240, 255, 0.25);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 20%, #162238 0%, var(--bg-dark) 80%);
+    color: #fff;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    touch-action: none;
+  }
+
+  /* Peringatan jika layar masih portrait */
+  #rotate-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #07090f;
+    z-index: 9999;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+  }
+  #rotate-overlay span {
+    font-size: 48px;
+    margin-bottom: 12px;
+    animation: spinPhone 1.8s infinite ease-in-out;
+  }
+  @keyframes spinPhone {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-90deg); }
+  }
+  @media screen and (orientation: portrait) {
+    #rotate-overlay { display: flex; }
+  }
+
+  /* Kontainer Utama Full-Width Edge-to-Edge (Pas untuk 20:9 / HP Modern) */
+  .cockpit {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    padding: 8px 14px;
+    justify-content: space-between;
+    position: relative;
+  }
+
+  /* Garis dekorasi lintasan */
+  .cockpit::before {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px solid var(--border-glow);
+    border-radius: 16px;
+    pointer-events: none;
+  }
+
+  /* TOP HUD BAR */
+  .top-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel-bg);
+    border-bottom: 2px solid var(--cyan);
+    padding: 6px 22px;
+    border-radius: 12px;
+    clip-path: polygon(1.5% 0%, 98.5% 0%, 100% 100%, 0% 100%);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 16px;
+    font-style: italic;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--cyan);
+    text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);
+  }
+  .badge {
+    background: rgba(0, 240, 255, 0.15);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+
+  /* Lampu Sein & Klakson di Top Bar */
+  .top-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .hud-btn {
+    background: #1b2538;
+    border: 1px solid #334463;
+    color: #cbd5e1;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 7px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: 0.1s;
+    text-transform: uppercase;
+  }
+  .hud-btn:active {
+    transform: scale(0.95);
+  }
+  .hud-btn.signal-active {
+    background: var(--amber);
+    color: #000;
+    border-color: #fff;
+    box-shadow: 0 0 12px var(--amber);
+    animation: blinkSein 0.6s infinite alternate;
+  }
+  @keyframes blinkSein {
+    from { opacity: 1; }
+    to { opacity: 0.55; }
+  }
+
+  .horn-btn {
+    background: linear-gradient(135deg, #b87300, #ff9900);
+    color: #000;
+    border: none;
+  }
+  .horn-btn:active {
+    box-shadow: 0 0 15px var(--amber);
+  }
+
+  /* AREA UTAMA LEBIH LEBAR (KIRI - TENGAH - KANAN) */
+  .main-deck {
+    display: grid;
+    grid-template-columns: 1.3fr 1.05fr 1.3fr;
+    gap: 16px;
+    flex: 1;
+    align-items: end;
+    padding-top: 8px;
+    padding-bottom: 2px;
+  }
+
+  /* KONTROL SETIR KIRI (LEFT / RIGHT) */
+  .steer-zone {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 100%;
+    gap: 10px;
+  }
+
+  .steer-pad {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    height: 68%;
+    min-height: 125px;
+  }
+
+  .drive-btn {
+    background: linear-gradient(180deg, rgba(35, 49, 77, 0.92), rgba(18, 26, 43, 0.96));
+    border: 2px solid rgba(0, 240, 255, 0.35);
+    border-radius: 18px;
+    color: #fff;
+    font-size: 34px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    transition: transform 0.05s, background 0.08s;
+  }
+  .drive-btn span {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    color: #8ba3c7;
+    margin-top: 4px;
+    font-weight: bold;
+  }
+  .drive-btn:active {
+    background: linear-gradient(180deg, var(--cyan), #0077ff);
+    border-color: #fff;
+    color: #000;
+    transform: scale(0.96);
+    box-shadow: 0 0 22px rgba(0, 240, 255, 0.6);
+  }
+  .drive-btn:active span {
+    color: #000;
+  }
+
+  /* DASHBOARD TENGAH (TELEMETRY & NITRO SPEED) */
+  .center-cluster {
+    background: var(--panel-bg);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 16px;
+    padding: 10px 14px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    backdrop-filter: blur(6px);
+  }
+
+  .telemetry-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    text-align: center;
+  }
+
+  .gauge-box {
+    background: rgba(8, 12, 22, 0.85);
+    border: 1px solid #23304a;
+    border-radius: 10px;
+    padding: 6px;
+  }
+  .gauge-label {
+    font-size: 9px;
+    color: #8ba3c7;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+  }
+  .gauge-val {
+    font-size: 26px;
+    font-weight: 800;
+    font-style: italic;
+    color: var(--cyan);
+    line-height: 1.1;
+    margin-top: 2px;
+  }
+  .gauge-val.dist {
+    color: var(--green);
+  }
+
+  /* Slider Nitro / PWM Speed */
+  .nitro-bar-box {
+    background: rgba(8, 12, 22, 0.85);
+    border: 1px solid #23304a;
+    border-radius: 10px;
+    padding: 8px 12px;
+  }
+  .nitro-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-weight: bold;
+    color: #cbd5e1;
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 12px;
+    border-radius: 6px;
+    background: #1e293b;
+    accent-color: var(--cyan);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  /* Parking Assist Bar */
+  .parking-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .park-btn {
+    width: 100%;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid #334463;
+    background: #1b2538;
+    color: #fff;
+    font-weight: bold;
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+  .park-btn.active {
+    background: var(--green);
+    color: #000;
+    border-color: #fff;
+    box-shadow: 0 0 12px rgba(0, 230, 118, 0.5);
+  }
+  .park-status {
+    font-size: 10px;
+    text-align: center;
+    color: #94a3b8;
+    margin: 0;
+  }
+  .park-status.danger {
+    color: var(--pink);
+    font-weight: bold;
+    animation: blinkSein 0.35s infinite alternate;
+  }
+
+  /* KONTROL PEDAL KANAN (STOP, REVERSE, GAS) */
+  .pedal-zone {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 100%;
+    gap: 10px;
+  }
+
+  .stop-btn {
+    background: linear-gradient(135deg, #991b1b, #ef4444);
+    border: 1px solid #fca5a5;
+    color: #fff;
+    border-radius: 10px;
+    padding: 9px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.35);
+  }
+  .stop-btn:active {
+    transform: scale(0.96);
+    background: #ff0033;
+  }
+
+  .pedal-pad {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 12px;
+    height: 68%;
+    min-height: 125px;
+  }
+
+  .pedal-rev {
+    border-color: rgba(255, 0, 85, 0.45);
+  }
+  .pedal-rev:active {
+    background: linear-gradient(180deg, var(--pink), #990033);
+    box-shadow: 0 0 22px rgba(255, 0, 85, 0.65);
+    color: #fff;
+  }
+
+  .pedal-gas {
+    border-color: rgba(0, 230, 118, 0.45);
+  }
+  .pedal-gas:active {
+    background: linear-gradient(180deg, var(--green), #008f47);
+    box-shadow: 0 0 22px rgba(0, 230, 118, 0.65);
+  }
+</style>
+</head>
+<body>
+
+  <!-- Overlay Peringatan Rotate HP -->
+  <div id="rotate-overlay">
+    <span>📱</span>
+    <h2 style="margin:0; color:var(--cyan); letter-spacing:2px;">PUTAR LAYAR KE LANDSCAPE</h2>
+    <p style="color:#94a3b8; font-size:13px;">Biar mode cockpit lebar kebuka penuh, Lang!</p>
+  </div>
+
+  <div class="cockpit">
+    <!-- TOP BAR -->
+    <div class="top-hud">
+      <div class="brand">
+        <h1>MOBIL ADVANCED</h1>
+        <span class="badge">ESP32 // ASPHALT EDITION</span>
+      </div>
+
+      <div class="top-actions">
+        <button id="leftBtn" class="hud-btn" onclick="toggleSignal('left')">◀ SEIN KIRI</button>
+        <button class="hud-btn horn-btn"
+          onpointerdown="hornControl(1)"
+          onpointerup="hornControl(0)"
+          onpointerleave="hornControl(0)"
+          onpointercancel="hornControl(0)">📯 KLAKSON</button>
+        <button id="rightBtn" class="hud-btn" onclick="toggleSignal('right')">SEIN KANAN ▶</button>
+      </div>
+    </div>
+
+    <!-- MAIN COCKPIT DECK -->
+    <div class="main-deck">
+
+      <!-- KIRI: STEERING (KIRI / KANAN) -->
+      <div class="steer-zone">
+        <div class="steer-pad">
+          <button class="drive-btn"
+            data-drive="left"
+            onpointerdown="pressDrive(event, 'left')"
+            onpointerup="releaseDrive(event)"
+            onpointercancel="releaseDrive(event)">
+            &#9664;
+            <span>STEER L</span>
+          </button>
+
+          <button class="drive-btn"
+            data-drive="right"
+            onpointerdown="pressDrive(event, 'right')"
+            onpointerup="releaseDrive(event)"
+            onpointercancel="releaseDrive(event)">
+            &#9654;
+            <span>STEER R</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TENGAH: SPEEDOMETER, NITRO SLIDER & RADAR PARKIR -->
+      <div class="center-cluster">
+        <div class="telemetry-row">
+          <div class="gauge-box">
+            <div class="gauge-label">PWM POWER</div>
+            <div class="gauge-val" id="speedValue">350</div>
+          </div>
+          <div class="gauge-box">
+            <div class="gauge-label">RADAR (CM)</div>
+            <div class="gauge-val dist" id="distance">---</div>
+          </div>
+        </div>
+
+        <div class="nitro-bar-box">
+          <div class="nitro-header">
+            <span>THROTTLE LIMITER</span>
+            <span style="color:var(--cyan);">MAX 1023</span>
+          </div>
+          <input type="range" min="0" max="1023" value="350" oninput="setSpeed(this.value)">
+        </div>
+
+        <div class="parking-box">
+          <button class="park-btn" id="parkingBtn" onclick="toggleParking()">🅿 PARK ASSIST: OFF</button>
+          <p class="park-status" id="status">Sensor parkir tidak aktif</p>
+        </div>
+      </div>
+
+      <!-- KANAN: REM DARURAT & PEDAL MUNDUR / GAS -->
+      <div class="pedal-zone">
+        <button class="stop-btn" onclick="stopDrive()">&#9632; EMERGENCY BRAKE</button>
+
+        <div class="pedal-pad">
+          <button class="drive-btn pedal-rev"
+            data-drive="backward"
+            onpointerdown="pressDrive(event, 'backward')"
+            onpointerup="releaseDrive(event)"
+            onpointercancel="releaseDrive(event)">
+            &#9660;
+            <span>REV</span>
+          </button>
+
+          <button class="drive-btn pedal-gas"
+            data-drive="forward"
+            onpointerdown="pressDrive(event, 'forward')"
+            onpointerup="releaseDrive(event)"
+            onpointercancel="releaseDrive(event)">
+            &#9650;
+            <span>GAS</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+let parking = false;
+
+function request(url) {
+  return fetch(url, { cache: "no-store" }).catch(() => {});
+}
+
+let driveTimer = null;
+let driveRequestBusy = false;
+let pendingDriveCommand = null;
+let driveSequence = 0;
+const activeDrivePointers = new Map();
+let activeDriveCommand = "stop";
+
+function queueDriveCommand(cmd) {
+  pendingDriveCommand = cmd;
+  driveSequence++;
+  flushDriveCommand();
+}
+
+function flushDriveCommand() {
+  if (driveRequestBusy || pendingDriveCommand === null) return;
+
+  const cmd = pendingDriveCommand;
+  pendingDriveCommand = null;
+  driveRequestBusy = true;
+
+  fetch('/drive?cmd=' + encodeURIComponent(cmd) + '&seq=' + driveSequence, { cache: "no-store" })
+    .catch(() => {})
+    .finally(() => {
+      driveRequestBusy = false;
+      if (pendingDriveCommand !== null) flushDriveCommand();
+    });
+}
+
+function calculateDriveCommand() {
+  const pressed = Array.from(activeDrivePointers.values());
+  const f = pressed.includes("forward");
+  const b = pressed.includes("backward");
+  const l = pressed.includes("left");
+  const r = pressed.includes("right");
+
+  if ((f && b) || (l && r)) return "stop";
+
+  let cmd = f ? "forward" : b ? "backward" : "";
+  if (l) cmd += "left";
+  if (r) cmd += "right";
+
+  return cmd || (l ? "left" : r ? "right" : "stop");
+}
+
+function sendDriveCommand() {
+  activeDriveCommand = calculateDriveCommand();
+  queueDriveCommand(activeDriveCommand);
+}
+
+function pressDrive(event, cmd) {
+  event.preventDefault();
+  event.currentTarget.setPointerCapture(event.pointerId);
+  activeDrivePointers.set(event.pointerId, cmd);
+  sendDriveCommand();
+
+  if (driveTimer === null) {
+    driveTimer = setInterval(() => {
+      if (activeDrivePointers.size > 0) sendDriveCommand();
+    }, 200);
+  }
+}
+
+function releaseDrive(event) {
+  activeDrivePointers.delete(event.pointerId);
+  sendDriveCommand();
+
+  if (activeDrivePointers.size === 0 && driveTimer !== null) {
+    clearInterval(driveTimer);
+    driveTimer = null;
+  }
+}
+
+function stopDrive() {
+  activeDrivePointers.clear();
+  activeDriveCommand = "stop";
+  if (driveTimer !== null) {
+    clearInterval(driveTimer);
+    driveTimer = null;
+  }
+  queueDriveCommand("stop");
+}
+
+window.addEventListener("blur", stopDrive);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopDrive();
+});
+
+function setSpeed(value) {
+  document.getElementById('speedValue').innerText = value;
+  request('/speed?value=' + value);
+}
+
+function toggleSignal(side) {
+  request('/signal?side=' + side);
+}
+
+function hornControl(state) {
+  request('/horn?state=' + state);
+}
+
+function toggleParking() {
+  parking = !parking;
+  request('/parking?state=' + (parking ? 1 : 0));
+}
+
+setInterval(() => {
+  fetch('/status')
+  .then(r => r.json())
+  .then(data => {
+    document.getElementById('distance').innerText =
+      data.distance > 399 ? '---' : data.distance.toFixed(1);
+
+    parking = data.parking;
+
+    const parkBtn = document.getElementById('parkingBtn');
+    parkBtn.innerText = parking ? '🅿 PARK ASSIST: ON' : '🅿 PARK ASSIST: OFF';
+    parkBtn.classList.toggle('active', parking);
+
+    document.getElementById('rightBtn').classList.toggle('signal-active', data.right);
+    document.getElementById('leftBtn').classList.toggle('signal-active', data.left);
+
+    const statusEl = document.getElementById('status');
+    if (parking) {
+      if (data.distance <= 5) {
+        statusEl.innerText = 'BAHAYA! MUNDUR TERKUNCI';
+        statusEl.classList.add('danger');
+      } else {
+        statusEl.innerText = 'Sensor parkir aktif';
+        statusEl.classList.remove('danger');
+      }
+    } else {
+      statusEl.innerText = 'Sensor parkir tidak aktif';
+      statusEl.classList.remove('danger');
+    }
+  })
+  .catch(() => {});
+}, 300);
+</script>
+
+</body>
+</html>
